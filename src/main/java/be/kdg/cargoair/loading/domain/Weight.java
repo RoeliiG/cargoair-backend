@@ -13,6 +13,7 @@ public record Weight(BigDecimal value, WeightUnit unit) {
         if (unit == null) {
             throw new IllegalArgumentException("Weight unit must not be null");
         }
+        value = value.stripTrailingZeros();
     }
 
     // exact, no rounding, so the checks can compare without losing anything

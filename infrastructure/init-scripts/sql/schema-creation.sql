@@ -63,7 +63,7 @@ CREATE TABLE kdg_loading.flight (
 CREATE TABLE kdg_loading.uld (
                            flight_uuid UUID           NOT NULL REFERENCES kdg_loading.flight (uuid),
                            code        VARCHAR(20)    NOT NULL,
-                           weight      NUMERIC(19, 2) NOT NULL,
+                           weight      NUMERIC        NOT NULL,
                            weight_unit VARCHAR(2)     NOT NULL,
                            destination VARCHAR(3)     NOT NULL,
                            position    VARCHAR(5),

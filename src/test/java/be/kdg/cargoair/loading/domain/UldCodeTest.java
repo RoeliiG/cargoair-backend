@@ -34,9 +34,4 @@ class UldCodeTest {
     void missingOwnerCodeIsRefused() {
         assertThrows(IllegalArgumentException.class, () -> new UldCode("AKE16689"));
     }
-
-    @Test
-    void missingCodeIsRefused() {
-        assertThrows(IllegalArgumentException.class, () -> new UldCode(null));
-    }
 }

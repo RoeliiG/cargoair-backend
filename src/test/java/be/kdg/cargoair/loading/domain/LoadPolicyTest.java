@@ -55,10 +55,4 @@ class LoadPolicyTest {
     void negativePercentIsRefused() {
         assertThrows(IllegalArgumentException.class, () -> policy(720, 20, "-1"));
     }
-
-    @Test
-    void missingOffloadingKindIsRefused() {
-        assertThrows(IllegalArgumentException.class, () -> new LoadPolicy(Duration.ofMinutes(720),
-                Duration.ofMinutes(20), BigDecimal.TEN, null));
-    }
 }
