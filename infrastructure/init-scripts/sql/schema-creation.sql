@@ -29,7 +29,7 @@ CREATE TABLE kdg_flights.delay (
                            delay_id    UUID         NOT NULL,
                            kind        VARCHAR(20)  NOT NULL,
                            minutes     INT          NOT NULL,
-                           code        VARCHAR(10)  NOT NULL,
+                           code        VARCHAR(40)  NOT NULL,
                            description VARCHAR(255) NOT NULL
 );
 
