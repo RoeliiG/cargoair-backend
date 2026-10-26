@@ -26,15 +26,6 @@ class Delays {
         return total;
     }
 
-    boolean contains(DelayId id) {
-        for (Delay delay : delays) {
-            if (delay.getId().equals(id)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
     void add(Delay delay) {
         delays.add(delay);
     }

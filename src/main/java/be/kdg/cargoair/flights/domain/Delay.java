@@ -37,7 +37,7 @@ public class Delay {
     }
 
     // kind and code stay, only the minutes and the description can be corrected
-    public void correct(int minutes, String description) {
+    void correct(int minutes, String description) {
         checkMinutes(minutes);
         checkDescription(description);
         this.minutes = minutes;

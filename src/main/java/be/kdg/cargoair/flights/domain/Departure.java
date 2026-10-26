@@ -43,30 +43,26 @@ public class Departure {
         return actual != null;
     }
 
-    public boolean hasDelay(DelayId id) {
-        return delays.contains(id);
-    }
-
     public List<Delay> getDelays() {
         return delays.asList();
     }
 
-    public void addDelay(Delay delay) {
+    void addDelay(Delay delay) {
         checkNotDeparted();
         delays.add(delay);
     }
 
-    public void changeDelay(DelayId id, int minutes, String description) {
+    void changeDelay(DelayId id, int minutes, String description) {
         checkNotDeparted();
         delays.correct(id, minutes, description);
     }
 
-    public void removeDelay(DelayId id) {
+    void removeDelay(DelayId id) {
         checkNotDeparted();
         delays.remove(id);
     }
 
-    public void record(Instant atd, Instant now, Duration tolerance) {
+    void record(Instant atd, Instant now, Duration tolerance) {
         if (hasHappened()) {
             throw new FlightStateException("The flight has already departed");
         }

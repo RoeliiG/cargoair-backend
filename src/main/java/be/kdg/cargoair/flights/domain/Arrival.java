@@ -44,30 +44,26 @@ public class Arrival {
         return actual != null;
     }
 
-    public boolean hasDelay(DelayId id) {
-        return delays.contains(id);
-    }
-
     public List<Delay> getDelays() {
         return delays.asList();
     }
 
-    public void addDelay(Delay delay) {
+    void addDelay(Delay delay) {
         checkNotLanded();
         delays.add(delay);
     }
 
-    public void changeDelay(DelayId id, int minutes, String description) {
+    void changeDelay(DelayId id, int minutes, String description) {
         checkNotLanded();
         delays.correct(id, minutes, description);
     }
 
-    public void removeDelay(DelayId id) {
+    void removeDelay(DelayId id) {
         checkNotLanded();
         delays.remove(id);
     }
 
-    public void record(Instant ata, Departure departure, Instant now, Duration tolerance) {
+    void record(Instant ata, Departure departure, Instant now, Duration tolerance) {
         if (!departure.hasHappened()) {
             throw new FlightStateException("The flight has not departed yet");
         }
