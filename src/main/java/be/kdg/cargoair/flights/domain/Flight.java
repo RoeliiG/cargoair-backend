@@ -5,9 +5,13 @@ import be.kdg.cargoair.common.FlightKey;
 import be.kdg.cargoair.common.messages.EstimatedArrivalChangedEvent;
 import be.kdg.cargoair.common.messages.EstimatedDepartureChangedEvent;
 import be.kdg.cargoair.common.messages.FlightCreatedEvent;
+import be.kdg.cargoair.common.messages.FlightDepartedEvent;
+import be.kdg.cargoair.common.messages.FlightLandedEvent;
+import be.kdg.cargoair.common.messages.FlightRemovedEvent;
 import be.kdg.cargoair.common.messages.IntegrationMessage;
 import be.kdg.cargoair.flights.domain.exceptions.DelayLimitException;
 import be.kdg.cargoair.flights.domain.exceptions.DelayNotFoundException;
+import be.kdg.cargoair.flights.domain.exceptions.FinalLoadNotReceivedException;
 import lombok.Getter;
 
 import java.time.Instant;
@@ -138,6 +142,36 @@ public class Flight {
             arrival.removeDelay(delayId);
         }
         announceEstimates(delay.getKind());
+    }
+
+    // now and the policy are passed in, so a policy change counts for every flight at once
+    public void recordActualDeparture(Instant atd, Instant now, FlightPolicy policy) {
+        if (!finalLoadReceived) {
+            throw new FinalLoadNotReceivedException("The final load (CPM) has not been received yet");
+        }
+        departure.record(atd, now, policy.actualTimeTolerance());
+        domainEvents.add(new FlightDepartedEvent(id.uuid(), nextSequence(), key.flightNumber(),
+                key.scheduledDepartureDate(), key.departureAirport().code(), aircraftRegistration, atd));
+    }
+
+    public void recordActualArrival(Instant ata, Instant now, FlightPolicy policy) {
+        arrival.record(ata, departure, now, policy.actualTimeTolerance());
+        domainEvents.add(new FlightLandedEvent(id.uuid(), nextSequence(), key.flightNumber(),
+                key.scheduledDepartureDate(), arrivalAirport.code(), aircraftRegistration, ata));
+    }
+
+    // false when the CPM was already received, so the duplicate can be logged
+    public boolean receiveFinalLoad() {
+        if (finalLoadReceived) {
+            return false;
+        }
+        finalLoadReceived = true;
+        return true;
+    }
+
+    public void remove() {
+        domainEvents.add(new FlightRemovedEvent(id.uuid(), nextSequence(), key.flightNumber(),
+                key.scheduledDepartureDate(), key.departureAirport().code()));
     }
 
     public List<IntegrationMessage> getDomainEvents() {
