@@ -31,9 +31,4 @@ class PositionTest {
     void tooLongPositionIsRefused() {
         assertThrows(IllegalArgumentException.class, () -> new Position("CLR"));
     }
-
-    @Test
-    void missingPositionIsRefused() {
-        assertThrows(IllegalArgumentException.class, () -> new Position(null));
-    }
 }

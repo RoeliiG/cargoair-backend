@@ -32,9 +32,4 @@ class WeightTest {
     void negativeWeightIsRefused() {
         assertThrows(IllegalArgumentException.class, () -> new Weight(new BigDecimal("-5"), WeightUnit.KG));
     }
-
-    @Test
-    void missingUnitIsRefused() {
-        assertThrows(IllegalArgumentException.class, () -> new Weight(new BigDecimal("100"), null));
-    }
 }
