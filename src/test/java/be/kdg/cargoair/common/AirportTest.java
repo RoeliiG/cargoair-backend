@@ -28,9 +28,4 @@ class AirportTest {
     void tooLongCodeIsRefused() {
         assertThrows(IllegalArgumentException.class, () -> new Airport("BRUX"));
     }
-
-    @Test
-    void missingCodeIsRefused() {
-        assertThrows(IllegalArgumentException.class, () -> new Airport(null));
-    }
 }

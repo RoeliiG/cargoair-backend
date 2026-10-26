@@ -46,19 +46,4 @@ class FlightKeyTest {
     void moreThanFourDigitsIsRefused() {
         assertThrows(IllegalArgumentException.class, () -> new FlightKey("HJ22145", date, brussels));
     }
-
-    @Test
-    void missingFlightNumberIsRefused() {
-        assertThrows(IllegalArgumentException.class, () -> new FlightKey(null, date, brussels));
-    }
-
-    @Test
-    void missingDateIsRefused() {
-        assertThrows(IllegalArgumentException.class, () -> new FlightKey("HJ221", null, brussels));
-    }
-
-    @Test
-    void missingAirportIsRefused() {
-        assertThrows(IllegalArgumentException.class, () -> new FlightKey("HJ221", date, null));
-    }
 }

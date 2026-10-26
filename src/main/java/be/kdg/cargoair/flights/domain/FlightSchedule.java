@@ -28,6 +28,10 @@ public record FlightSchedule(LocalDate periodFrom,
         if (periodTo.isBefore(periodFrom)) {
             throw new IllegalArgumentException("Period ends before it starts: " + periodFrom + " - " + periodTo);
         }
+        // a typo in the year would otherwise create thousands of flights
+        if (periodTo.isAfter(periodFrom.plusYears(1))) {
+            throw new IllegalArgumentException("Period is longer than one year: " + periodFrom + " - " + periodTo);
+        }
         if (weekdays == null || weekdays.isEmpty()) {
             throw new IllegalArgumentException("Schedule needs at least one weekday");
         }
@@ -44,8 +48,8 @@ public record FlightSchedule(LocalDate periodFrom,
         if (departureAirport.equals(arrivalAirport)) {
             throw new IllegalArgumentException("Departure and arrival airport must differ: " + departureAirport.code());
         }
-        if (aircraftRegistration == null || aircraftRegistration.isBlank()) {
-            throw new IllegalArgumentException("Aircraft registration must not be blank");
+        if (aircraftRegistration == null || aircraftRegistration.isBlank() || aircraftRegistration.length() > 20) {
+            throw new IllegalArgumentException("Aircraft registration must be 1 to 20 characters");
         }
         weekdays = List.copyOf(weekdays);
     }

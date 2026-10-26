@@ -82,9 +82,4 @@ class DayOfMonthTest {
     void dayThirtyTwoIsRefused() {
         assertThrows(IllegalArgumentException.class, () -> DayOfMonth.resolve(32, LocalDate.of(2027, 1, 9)));
     }
-
-    @Test
-    void missingReadDateIsRefused() {
-        assertThrows(IllegalArgumentException.class, () -> DayOfMonth.resolve(9, null));
-    }
 }

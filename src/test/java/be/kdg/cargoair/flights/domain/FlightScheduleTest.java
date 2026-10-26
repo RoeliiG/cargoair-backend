@@ -78,6 +78,12 @@ class FlightScheduleTest {
     }
 
     @Test
+    void periodLongerThanOneYearIsRefused() {
+        assertThrows(IllegalArgumentException.class, () -> schedule(LocalDate.of(2026, 1, 4),
+                LocalDate.of(2062, 1, 4), List.of(DayOfWeek.MONDAY), LocalTime.of(8, 0), LocalTime.of(16, 30)));
+    }
+
+    @Test
     void sameDepartureAndArrivalAirportIsRefused() {
         assertThrows(IllegalArgumentException.class, () -> new FlightSchedule(LocalDate.of(2027, 1, 4),
                 LocalDate.of(2027, 1, 17), List.of(DayOfWeek.MONDAY), LocalTime.of(8, 0), LocalTime.of(16, 30),
