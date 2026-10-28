@@ -30,8 +30,6 @@
       volumes:
         - ./rabbitmq/data/:/var/lib/rabbitmq/
         - ./rabbitmq/log/:/var/log/rabbitmq/
-        # also enables the shovel plugins, used to move messages from a DLQ back to their queue
-        - ./rabbitmq-plugins/enabled_plugins:/etc/rabbitmq/enabled_plugins
 
     idp_mysql:
       image: mysql:9.7.2
