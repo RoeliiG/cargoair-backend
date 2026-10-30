@@ -51,8 +51,9 @@ public class Delay {
     }
 
     private static void checkDescription(String description) {
-        if (description == null || description.isBlank()) {
-            throw new IllegalArgumentException("Delay description must not be blank");
+        // the column is VARCHAR(255)
+        if (description == null || description.isBlank() || description.length() > 255) {
+            throw new IllegalArgumentException("Delay description must be 1 to 255 characters");
         }
     }
 }
