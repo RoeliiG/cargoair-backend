@@ -12,6 +12,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 
 import java.time.Instant;
+import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -27,7 +28,8 @@ class FlightPersistenceAdapterTest {
 
     @BeforeEach
     void saveFlight() {
-        flight = Flight.create("HJ999", new Airport("BRU"), new Airport("JFK"), "SXBAA",
+        // a new flight number every run, so a run that stopped before the cleanup does not block the next one
+        flight = Flight.create("HJ" + (1000 + new Random().nextInt(9000)), new Airport("BRU"), new Airport("JFK"), "SXBAA",
                 Instant.parse("2030-01-09T10:00:00Z"), Instant.parse("2030-01-09T18:00:00Z"));
         adapter.update(flight);
     }

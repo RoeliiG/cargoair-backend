@@ -33,13 +33,6 @@ class FlightPersistenceAdapter implements FlightLoadPort, FlightUpdatePort {
     }
 
     @Override
-    public Optional<Flight> loadByKey(FlightKey key) {
-        return repository.findByFlightNumberAndScheduledDepartureDateAndDepartureAirport(
-                        key.flightNumber(), key.scheduledDepartureDate(), key.departureAirport().code())
-                .map(this::toDomain);
-    }
-
-    @Override
     public boolean existsByKey(FlightKey key) {
         return repository.existsByFlightNumberAndScheduledDepartureDateAndDepartureAirport(
                 key.flightNumber(), key.scheduledDepartureDate(), key.departureAirport().code());

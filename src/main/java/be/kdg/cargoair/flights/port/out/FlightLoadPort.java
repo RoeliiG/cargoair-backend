@@ -12,8 +12,6 @@ public interface FlightLoadPort {
 
     Optional<Flight> loadById(FlightId id);
 
-    Optional<Flight> loadByKey(FlightKey key);
-
     boolean existsByKey(FlightKey key);
 
     // sorted by STD
