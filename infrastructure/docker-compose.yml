@@ -30,6 +30,28 @@
       volumes:
         - ./rabbitmq/data/:/var/lib/rabbitmq/
         - ./rabbitmq/log/:/var/log/rabbitmq/
+      healthcheck:
+        test: ['CMD', 'rabbitmq-diagnostics', '-q', 'check_port_connectivity']
+        interval: 5s
+        timeout: 10s
+        retries: 10
+        start_period: 20s
+
+    partner-service:
+      image: ksmeyers/partner-service:latest
+      container_name: partner-service
+      ports:
+        - '8000:8000'
+      environment:
+        AMQP_URL: 'amqp://user:password@app_rabbitmq:5672/'
+        PARTNER_EXCHANGE: 'partner-exchange'
+        DEMO_ENABLED: 'true'
+      depends_on:
+        app_rabbitmq:
+          condition: service_healthy
+      restart: unless-stopped
+      networks:
+        - backend
 
     idp_mysql:
       image: mysql:9.7.2
