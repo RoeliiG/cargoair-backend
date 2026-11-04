@@ -30,6 +30,8 @@
       volumes:
         - ./rabbitmq/data/:/var/lib/rabbitmq/
         - ./rabbitmq/log/:/var/log/rabbitmq/
+        # shovel lets us move dead letters back to their queue (replay)
+        - ./rabbitmq-plugins/enabled_plugins:/etc/rabbitmq/enabled_plugins
       healthcheck:
         test: ['CMD', 'rabbitmq-diagnostics', '-q', 'check_port_connectivity']
         interval: 5s
