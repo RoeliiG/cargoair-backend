@@ -1,0 +1,77 @@
+### dead letter replay: run the app with the dev profile, run the requests one by one
+@rabbit = http://localhost:15672/api
+@flightId = 7e7e7e7e-0000-4000-8000-000000000777
+# the feed only sends the day of the month, so pick a date in the next two weeks
+@date = 2026-11-12
+
+### 1. booking for a flight load planning does not know yet
+### it is retried 3 times (1, 2 and 4 seconds) and then lands in loading.cargo-feed.dlq
+POST http://localhost:8080/api/simulator/bookings
+Content-Type: application/json
+
+[
+  {
+    "flightNumber": "HJ777",
+    "scheduledDepartureDate": "{{date}}",
+    "departureAirport": "BRU",
+    "uldCode": "AKE77777R7",
+    "weight": 1000,
+    "weightUnit": "KG",
+    "destination": "ATH"
+  }
+]
+
+### 2. after about 10 seconds the dead letter queue holds the booking
+GET {{rabbit}}/queues/%2F/loading.cargo-feed.dlq
+Authorization: Basic user password
+
+### 3. now the flight exists: the FLM that flight planning would send
+POST {{rabbit}}/exchanges/%2F/flights.events/publish
+Authorization: Basic user password
+Content-Type: application/json
+
+{
+  "routing_key": "flight.{{flightId}}.created",
+  "properties": {
+    "content_type": "application/json",
+    "headers": {"__TypeId__": "be.kdg.cargoair.common.messages.FlightCreatedEvent"}
+  },
+  "payload": "{\"messageId\":\"7e7e7e7e-0000-4000-8000-000000000001\",\"producedAt\":\"2026-11-04T12:00:00Z\",\"formatVersion\":1,\"flightId\":\"{{flightId}}\",\"sequence\":1,\"flightNumber\":\"HJ777\",\"scheduledDepartureDate\":\"{{date}}\",\"departureAirport\":\"BRU\",\"arrivalAirport\":\"ATH\",\"aircraftRegistration\":\"SXBAA\",\"std\":\"{{date}}T08:00:00Z\",\"sta\":\"{{date}}T11:15:00Z\"}",
+  "payload_encoding": "string"
+}
+
+### 4. replay: a shovel moves everything in the dlq back to the queue and then deletes itself
+PUT {{rabbit}}/parameters/shovel/%2F/replay-cargo-feed
+Authorization: Basic user password
+Content-Type: application/json
+
+{
+  "value": {
+    "src-protocol": "amqp091",
+    "src-uri": "amqp://",
+    "src-queue": "loading.cargo-feed.dlq",
+    "src-delete-after": "queue-length",
+    "dest-protocol": "amqp091",
+    "dest-uri": "amqp://",
+    "dest-queue": "loading.cargo-feed"
+  }
+}
+
+### 5. the booking is there, exactly once
+GET http://localhost:8080/api/flights/{{flightId}}/load
+
+### 6. the same booking once more: nothing changes, the log only says "Skipped booking ... already booked"
+POST http://localhost:8080/api/simulator/bookings
+Content-Type: application/json
+
+[
+  {
+    "flightNumber": "HJ777",
+    "scheduledDepartureDate": "{{date}}",
+    "departureAirport": "BRU",
+    "uldCode": "AKE77777R7",
+    "weight": 1000,
+    "weightUnit": "KG",
+    "destination": "ATH"
+  }
+]
