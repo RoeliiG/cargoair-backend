@@ -2,8 +2,11 @@ package be.kdg.cargoair.loading.domain;
 
 import be.kdg.cargoair.common.Airport;
 import be.kdg.cargoair.common.FlightKey;
+import be.kdg.cargoair.common.messages.LoadDeclaredFinalEvent;
 import be.kdg.cargoair.loading.domain.checks.CheckKind;
+import be.kdg.cargoair.loading.domain.checks.NotAllCargoLoadedCheck;
 import be.kdg.cargoair.loading.domain.deck.Position;
+import be.kdg.cargoair.loading.domain.exceptions.FinalLoadRefusedException;
 import be.kdg.cargoair.loading.domain.exceptions.LoadStateException;
 import be.kdg.cargoair.loading.domain.exceptions.PositionNotAvailableException;
 import be.kdg.cargoair.loading.domain.exceptions.UldNotFoundException;
@@ -13,6 +16,7 @@ import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -144,6 +148,67 @@ class FlightTest {
 
         assertThrows(LoadStateException.class,
                 () -> flight.givePosition(code("AKE10001R7"), new Position("CL"), insideWindow, policy));
+    }
+
+    @Test
+    void reportIsAvailableOutsideTheWindow() {
+        Flight flight = bookedFlight();
+
+        assertEquals(3, flight.report(policy).results().size());
+    }
+
+    @Test
+    void checkOutsideTheWindowIsRefused() {
+        Flight flight = bookedFlight();
+
+        assertThrows(LoadStateException.class, () -> flight.check(std, policy));
+    }
+
+    @Test
+    void finalLoadWithConfirmedWarningSendsCpmWithPlacedUldsOnly() {
+        Flight flight = balancedFlightWithOneUldLeft();
+
+        flight.declareFinal(List.of(NotAllCargoLoadedCheck.NAME), insideWindow, policy);
+
+        assertTrue(flight.isLoadFinal());
+        LoadDeclaredFinalEvent cpm = (LoadDeclaredFinalEvent) flight.getDomainEvents().get(0);
+        assertEquals(2, cpm.ulds().size());
+    }
+
+    @Test
+    void unconfirmedWarningBlocksTheFinalLoad() {
+        Flight flight = balancedFlightWithOneUldLeft();
+
+        assertThrows(FinalLoadRefusedException.class, () -> flight.declareFinal(List.of(), insideWindow, policy));
+        assertFalse(flight.isLoadFinal());
+    }
+
+    @Test
+    void failingHardCheckBlocksTheFinalLoad() {
+        Flight flight = bookedFlight();
+        flight.givePosition(code("AKE10001R7"), new Position("CL"), insideWindow, policy);
+
+        assertThrows(FinalLoadRefusedException.class, () -> flight.declareFinal(List.of(), insideWindow, policy));
+    }
+
+    @Test
+    void finalLoadDoesNotChangeAnymoreButStillTakesBookings() {
+        Flight flight = balancedFlightWithOneUldLeft();
+        flight.declareFinal(List.of(NotAllCargoLoadedCheck.NAME), insideWindow, policy);
+
+        assertThrows(LoadStateException.class,
+                () -> flight.givePosition(code("AKE10003R7"), new Position("DL"), insideWindow, policy));
+        assertTrue(flight.book(code("AKE10004R7"), weight(), jfk));
+    }
+
+    // CL and CR weigh the same, AKE10003R7 has no position so there is one soft warning
+    private Flight balancedFlightWithOneUldLeft() {
+        Flight flight = bookedFlight();
+        flight.book(code("AKE10002R7"), weight(), jfk);
+        flight.book(code("AKE10003R7"), weight(), jfk);
+        flight.givePosition(code("AKE10001R7"), new Position("CL"), insideWindow, policy);
+        flight.givePosition(code("AKE10002R7"), new Position("CR"), insideWindow, policy);
+        return flight;
     }
 
     private Flight bookedFlight() {
