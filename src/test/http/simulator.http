@@ -1,5 +1,58 @@
-### run the app with the dev profile, the flight must exist in load planning first
-POST http://localhost:8080/api/simulator/bookings
+### Simulator HTTP requests
+
+@baseUrl = http://localhost:8080/api
+
+### 1. Two schedules, one message each (only with the dev profile)
+POST {{baseUrl}}/simulator/schedules
+Content-Type: application/json
+
+[
+  {
+    "periodFrom": "2026-11-04",
+    "periodTo": "2026-11-30",
+    "weekdays": ["MONDAY", "WEDNESDAY", "FRIDAY"],
+    "departureTime": "08:30",
+    "arrivalTime": "16:45",
+    "flightNumber": "HJ221",
+    "departureAirport": "BRU",
+    "arrivalAirport": "JFK",
+    "aircraftRegistration": "OOTHA"
+  },
+  {
+    "periodFrom": "2026-11-04",
+    "periodTo": "2026-11-30",
+    "weekdays": ["TUESDAY", "THURSDAY"],
+    "departureTime": "22:15",
+    "arrivalTime": "02:40",
+    "flightNumber": "HJ300",
+    "departureAirport": "BRU",
+    "arrivalAirport": "ATH",
+    "aircraftRegistration": "OOTHB"
+  }
+]
+
+### 2. Invalid period (to before from)
+### Flight planning refuses it; it ends up in flights.schedule-feed.dlq
+POST {{baseUrl}}/simulator/schedules
+Content-Type: application/json
+
+[
+  {
+    "periodFrom": "2026-11-30",
+    "periodTo": "2026-11-04",
+    "weekdays": ["MONDAY"],
+    "departureTime": "08:30",
+    "arrivalTime": "16:45",
+    "flightNumber": "HJ222",
+    "departureAirport": "BRU",
+    "arrivalAirport": "JFK",
+    "aircraftRegistration": "OOTHA"
+  }
+]
+
+### 3. Create bookings (only with the dev profile)
+### The flights must exist in load planning first
+POST {{baseUrl}}/simulator/bookings
 Content-Type: application/json
 
 [
