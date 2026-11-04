@@ -1,0 +1,93 @@
+
+@baseUrl = http://localhost:8080/api
+
+### Flights of today (UTC), sorted by STD
+GET {{baseUrl}}/flights
+Accept: application/json
+
+> {%
+    client.global.set("flightId", response.body[0].id);
+%}
+
+### Flights of one day, filtered by number, airports and state
+GET {{baseUrl}}/flights?date=2026-11-04&flightNumber=HJ221&departureAirport=BRU&arrivalAirport=JFK&state=SCHEDULED
+Accept: application/json
+
+### One flight with its delays
+GET {{baseUrl}}/flights/{{flightId}}
+Accept: application/json
+
+### Register a departure delay (moves ETD and ETA): the delayId in the response is used below
+POST {{baseUrl}}/flights/{{flightId}}/delays
+Content-Type: application/json
+
+{
+  "kind": "DEPARTURE",
+  "minutes": 25,
+  "code": 93,
+  "description": "aircraft came in late"
+}
+
+> {%
+    client.global.set("delayId", response.body.delays[0].delayId);
+%}
+
+### Correct the delay
+PUT {{baseUrl}}/flights/{{flightId}}/delays/{{delayId}}
+Content-Type: application/json
+
+{
+  "minutes": 40,
+  "description": "aircraft came in even later"
+}
+
+### Remove the delay
+DELETE {{baseUrl}}/flights/{{flightId}}/delays/{{delayId}}
+
+### A delay of 0 minutes (400)
+POST {{baseUrl}}/flights/{{flightId}}/delays
+Content-Type: application/json
+
+{
+  "kind": "DEPARTURE",
+  "minutes": 0,
+  "code": 93,
+  "description": "nothing"
+}
+
+### Record the departure (409 as long as the final load (CPM) is not received)
+POST {{baseUrl}}/flights/{{flightId}}/actual-departure
+Content-Type: application/json
+
+{
+  "atd": "2026-11-04T06:30:00Z"
+}
+
+### Record the arrival (only after the departure)
+POST {{baseUrl}}/flights/{{flightId}}/actual-arrival
+Content-Type: application/json
+
+{
+  "ata": "2026-11-04T14:30:00Z"
+}
+
+### Unknown flight (404)
+GET {{baseUrl}}/flights/00000000-0000-0000-0000-000000000000
+Accept: application/json
+
+### IATA delay codes
+GET {{baseUrl}}/delay-codes
+Accept: application/json
+
+### Flight policy
+GET {{baseUrl}}/policy/flights
+Accept: application/json
+
+### Change the flight policy (both fields are required)
+PUT {{baseUrl}}/policy/flights
+Content-Type: application/json
+
+{
+  "actualTimeToleranceMinutes": 5,
+  "retentionDays": 7
+}

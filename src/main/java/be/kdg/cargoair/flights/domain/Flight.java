@@ -42,8 +42,10 @@ public class Flight {
         if (id == null || key == null || arrivalAirport == null || departure == null || arrival == null) {
             throw new IllegalArgumentException("Flight id, key, arrival airport, departure and arrival must not be null");
         }
-        if (aircraftRegistration == null || aircraftRegistration.isBlank()) {
-            throw new IllegalArgumentException("Aircraft registration must not be blank");
+        // written as in a telegram (SXBAA): anything else, like a line break, would break the telegram
+        if (aircraftRegistration == null || !aircraftRegistration.matches("^[A-Z0-9]{1,20}$")) {
+            throw new IllegalArgumentException("Aircraft registration must be 1 to 20 capital letters or digits: "
+                    + aircraftRegistration);
         }
         if (arrivalAirport.equals(key.departureAirport())) {
             throw new IllegalArgumentException("Departure and arrival airport must differ: " + arrivalAirport.code());
