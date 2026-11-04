@@ -48,8 +48,9 @@ public record FlightSchedule(LocalDate periodFrom,
         if (departureAirport.equals(arrivalAirport)) {
             throw new IllegalArgumentException("Departure and arrival airport must differ: " + departureAirport.code());
         }
-        if (aircraftRegistration == null || aircraftRegistration.isBlank() || aircraftRegistration.length() > 20) {
-            throw new IllegalArgumentException("Aircraft registration must be 1 to 20 characters");
+        // the format of the registration is checked by Flight when the flight is created
+        if (aircraftRegistration == null || aircraftRegistration.isBlank()) {
+            throw new IllegalArgumentException("Aircraft registration must not be blank");
         }
         weekdays = List.copyOf(weekdays);
     }

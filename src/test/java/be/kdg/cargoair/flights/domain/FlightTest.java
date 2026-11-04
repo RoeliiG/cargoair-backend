@@ -44,6 +44,14 @@ class FlightTest {
     }
 
     @Test
+    void registrationThatWouldBreakTheTelegramIsRefused() {
+        assertThrows(IllegalArgumentException.class, () -> Flight.create("HJ221", new Airport("BRU"),
+                new Airport("JFK"), "SXBAA\nAD", std, sta));
+        assertThrows(IllegalArgumentException.class, () -> Flight.create("HJ221", new Airport("BRU"),
+                new Airport("JFK"), "sx-baa", std, sta));
+    }
+
+    @Test
     void createBuildsTheKeyFromStdAndAnnouncesTheFlight() {
         Flight flight = Flight.create("HJ221", new Airport("BRU"), new Airport("JFK"), "SXBAA", std, sta);
 
