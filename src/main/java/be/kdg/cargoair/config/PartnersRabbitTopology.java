@@ -11,6 +11,7 @@ public class PartnersRabbitTopology {
     public static final String EXCHANGE = "partner-exchange";
     public static final String FLM = "flm";
     public static final String MVT = "mvt.%s";
+    public static final String CPM = "cpm";
 
     @Bean
     TopicExchange partnerExchange() {

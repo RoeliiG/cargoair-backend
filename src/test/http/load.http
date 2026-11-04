@@ -1,0 +1,44 @@
+### fill in the id of a flight that load planning knows
+@flightId = 00000000-0000-0000-0000-000000000000
+
+### load of one flight, with window and fresh checks
+GET http://localhost:8080/api/flights/{{flightId}}/load
+
+### give a uld a position (also moves it)
+PUT http://localhost:8080/api/flights/{{flightId}}/load/ulds/AKE16689R7/position
+Content-Type: application/json
+
+{
+  "position": "CL"
+}
+
+### take a uld off the deck
+DELETE http://localhost:8080/api/flights/{{flightId}}/load/ulds/AKE16689R7/position
+
+### check the load, only inside the loading window
+POST http://localhost:8080/api/flights/{{flightId}}/load/check
+
+### declare the load final, confirming the soft warnings by name
+POST http://localhost:8080/api/flights/{{flightId}}/load/final
+Content-Type: application/json
+
+{
+  "confirmedWarnings": ["Not all cargo loaded"]
+}
+
+### the 747 main deck
+GET http://localhost:8080/api/floor-plans/b747-400f
+
+### load policy
+GET http://localhost:8080/api/policy/loads
+
+### change the load policy
+PUT http://localhost:8080/api/policy/loads
+Content-Type: application/json
+
+{
+  "windowOpeningMinutes": 720,
+  "windowClosingMinutes": 20,
+  "maxLateralDifferencePercent": 10,
+  "offloadingKind": "HARD"
+}

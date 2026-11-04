@@ -2,9 +2,14 @@ package be.kdg.cargoair.loading.domain;
 
 import be.kdg.cargoair.common.Airport;
 import be.kdg.cargoair.common.FlightKey;
+import be.kdg.cargoair.common.messages.IntegrationMessage;
+import be.kdg.cargoair.common.messages.LoadDeclaredFinalEvent;
+import be.kdg.cargoair.common.messages.PlacedUld;
+import be.kdg.cargoair.loading.domain.checks.LoadReport;
 import be.kdg.cargoair.loading.domain.deck.Boeing747FreighterMainDeck;
 import be.kdg.cargoair.loading.domain.deck.FloorPlan;
 import be.kdg.cargoair.loading.domain.deck.Position;
+import be.kdg.cargoair.loading.domain.exceptions.FinalLoadRefusedException;
 import be.kdg.cargoair.loading.domain.exceptions.LoadStateException;
 import be.kdg.cargoair.loading.domain.exceptions.PositionNotAvailableException;
 import be.kdg.cargoair.loading.domain.exceptions.UldNotFoundException;
@@ -31,6 +36,8 @@ public class Flight {
     private final Long version;
     // shortcut: the airline flies only the 747 for now, another type means storing it with the flight
     private final FloorPlan floorPlan = new Boeing747FreighterMainDeck();
+
+    private final List<IntegrationMessage> domainEvents = new ArrayList<>();
 
     private Flight(FlightId id, FlightKey key, Airport destination, Instant scheduledDeparture,
                    Instant estimatedDeparture, long lastAppliedSequence, boolean departed, boolean loadFinal,
@@ -116,8 +123,57 @@ public class Flight {
         replace(uld, new Uld(uld.code(), uld.weight(), uld.destination(), null));
     }
 
+    // the planner can always look at the report, also outside the window
+    public LoadReport report(LoadPolicy policy) {
+        return LoadReport.of(getUlds(), floorPlan, destination, policy);
+    }
+
+    public LoadReport check(Instant now, LoadPolicy policy) {
+        if (!window(policy).isOpenAt(now)) {
+            throw new LoadStateException("The loading window of flight " + key.flightNumber() + " is closed");
+        }
+        return report(policy);
+    }
+
+    // the checks run again with the current policy, every soft warning must be confirmed by its name
+    public void declareFinal(List<String> confirmedWarnings, Instant now, LoadPolicy policy) {
+        checkLoadCanChange(now, policy);
+        LoadReport report = report(policy);
+        if (!report.hardChecksPass()) {
+            throw new FinalLoadRefusedException("A hard check fails, the load cannot be final");
+        }
+        for (String warning : report.warnings()) {
+            if (!confirmedWarnings.contains(warning)) {
+                throw new FinalLoadRefusedException("Warning not confirmed: " + warning);
+            }
+        }
+        loadFinal = true;
+        domainEvents.add(new LoadDeclaredFinalEvent(id.uuid(), key.flightNumber(), key.scheduledDepartureDate(),
+                key.departureAirport().code(), placedUlds()));
+    }
+
     public List<Uld> getUlds() {
         return List.copyOf(ulds);
+    }
+
+    public List<IntegrationMessage> getDomainEvents() {
+        return List.copyOf(domainEvents);
+    }
+
+    public void clearDomainEvents() {
+        domainEvents.clear();
+    }
+
+    // the CPM only lists the ulds that have a position
+    private List<PlacedUld> placedUlds() {
+        List<PlacedUld> placed = new ArrayList<>();
+        for (Uld uld : ulds) {
+            if (uld.isPlaced()) {
+                placed.add(new PlacedUld(uld.code().code(), uld.position().code(), uld.weight().value(),
+                        uld.weight().unit().name(), uld.destination().code()));
+            }
+        }
+        return placed;
     }
 
     private void checkLoadCanChange(Instant now, LoadPolicy policy) {
