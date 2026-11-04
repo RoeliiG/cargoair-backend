@@ -1,0 +1,24 @@
+### run the app with the dev profile, the flight must exist in load planning first
+POST http://localhost:8080/api/simulator/bookings
+Content-Type: application/json
+
+[
+  {
+    "flightNumber": "HJ221",
+    "scheduledDepartureDate": "2026-11-10",
+    "departureAirport": "BRU",
+    "uldCode": "AKE16689R7",
+    "weight": 1000,
+    "weightUnit": "KG",
+    "destination": "ATH"
+  },
+  {
+    "flightNumber": "HJ221",
+    "scheduledDepartureDate": "2026-11-10",
+    "departureAirport": "BRU",
+    "uldCode": "PMC12345R7",
+    "weight": 2425,
+    "weightUnit": "LB",
+    "destination": "ATH"
+  }
+]
