@@ -9,7 +9,7 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.web.SecurityFilterChain;
 
-// every request needs a token, which role may do what is in @PreAuthorize on the controllers
+// every request needs a token with one of our roles, which role may do what is in @PreAuthorize on the controllers
 @Configuration
 @EnableMethodSecurity
 public class SecurityConfiguration {
@@ -17,7 +17,8 @@ public class SecurityConfiguration {
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         return http
-                .authorizeHttpRequests(requests -> requests.anyRequest().authenticated())
+                .authorizeHttpRequests(requests -> requests
+                        .anyRequest().hasAnyRole("flight_planner", "load_planner", "admin"))
                 .oauth2ResourceServer(server -> server.jwt(jwt -> jwt.jwtAuthenticationConverter(keycloakAuthentication())))
                 // uses the CORS mapping of WebConfiguration, otherwise the browser's preflight gets a 401
                 .cors(Customizer.withDefaults())
