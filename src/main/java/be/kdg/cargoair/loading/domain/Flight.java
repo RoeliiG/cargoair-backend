@@ -6,6 +6,7 @@ import be.kdg.cargoair.common.messages.IntegrationMessage;
 import be.kdg.cargoair.common.messages.LoadDeclaredFinalEvent;
 import be.kdg.cargoair.common.messages.PlacedUld;
 import be.kdg.cargoair.loading.domain.checks.LoadReport;
+import be.kdg.cargoair.loading.domain.checks.OffloadingCheck;
 import be.kdg.cargoair.loading.domain.deck.Boeing747FreighterMainDeck;
 import be.kdg.cargoair.loading.domain.deck.FloorPlan;
 import be.kdg.cargoair.loading.domain.deck.Position;
@@ -18,6 +19,7 @@ import lombok.Getter;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 // load planning's own copy of a flight, kept up to date by the flight events
 @Getter
@@ -126,6 +128,11 @@ public class Flight {
     // the planner can always look at the report, also outside the window
     public LoadReport report(LoadPolicy policy) {
         return LoadReport.of(getUlds(), floorPlan, destination, policy);
+    }
+
+    // the deck view shows which uld is in the way of which
+    public Map<Uld, List<Uld>> blockedUlds() {
+        return new OffloadingCheck().blocked(getUlds(), floorPlan, destination);
     }
 
     public LoadReport check(Instant now, LoadPolicy policy) {

@@ -10,6 +10,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 // everything the load planner sees for one flight, the checks are run fresh every time
@@ -20,9 +21,10 @@ public record LoadResponse(UUID flightId, String flightNumber, LocalDate schedul
                            List<UldResponse> ulds, List<CheckResult> report) {
 
     public static LoadResponse from(Flight flight, LoadPolicy policy, Instant now) {
+        Map<Uld, List<Uld>> blocked = flight.blockedUlds();
         List<UldResponse> ulds = new ArrayList<>();
         for (Uld uld : flight.getUlds()) {
-            ulds.add(UldResponse.from(uld));
+            ulds.add(UldResponse.from(uld, blocked.getOrDefault(uld, List.of())));
         }
         LoadingWindow window = flight.window(policy);
         return new LoadResponse(flight.getId().uuid(), flight.getKey().flightNumber(),
