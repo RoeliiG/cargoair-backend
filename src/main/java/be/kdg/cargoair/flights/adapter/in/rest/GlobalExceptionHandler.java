@@ -2,6 +2,7 @@ package be.kdg.cargoair.flights.adapter.in.rest;
 
 import be.kdg.cargoair.common.exceptions.BusinessRuleException;
 import be.kdg.cargoair.common.exceptions.NotFoundException;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.NestedExceptionUtils;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -16,11 +17,13 @@ import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 // used by the controllers of both modules, no catch-all so security can still answer 401 and 403 itself
+@Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(NotFoundException.class)
     public ProblemDetail handleNotFound(NotFoundException e) {
+        log.warn("Refused request: {}", e.getMessage());
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
     }
 
