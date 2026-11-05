@@ -29,6 +29,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.Random;
 import java.util.UUID;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -99,6 +100,42 @@ class LoadControllerTest {
         mockMvc.perform(put(url() + "/ulds/AKE10001R7/position")
                         .contentType(MediaType.APPLICATION_JSON).content("{\"position\": \"ZL\"}"))
                 .andExpect(status().isConflict());
+    }
+
+    @Test
+    void positionAfterTheWindowIsAConflictWithTheReason() throws Exception {
+        FlightId departedId = FlightId.of(UUID.randomUUID());
+        Instant std = Instant.now().minus(1, ChronoUnit.HOURS).truncatedTo(ChronoUnit.MINUTES);
+        String number = "HJ" + (1000 + new Random().nextInt(9000));
+        FlightKey key = new FlightKey(number, std.atZone(ZoneOffset.UTC).toLocalDate(), new Airport("BRU"));
+        announceFlightUseCase.announceFlight(new AnnounceFlightCommand(UUID.randomUUID(), departedId, 1, key,
+                new Airport("ATH"), std));
+        book(number, key.scheduledDepartureDate().getDayOfMonth(), "AKE10004R7");
+
+        mockMvc.perform(put("/api/flights/" + departedId.uuid() + "/load/ulds/AKE10004R7/position")
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"position\": \"CL\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value(containsString("is closed")));
+
+        removeLoadingFlightUseCase.removeFlight(new FlightMessageCommand(UUID.randomUUID(), departedId, 2));
+    }
+
+    @Test
+    void floorPlanHas34PositionsAndTheDoorAtRl() throws Exception {
+        mockMvc.perform(get("/api/floor-plans/b747-400f"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.positions.length()").value(34))
+                .andExpect(jsonPath("$.door").value("RL"));
+    }
+
+    @Test
+    void invalidPolicyIsABadRequestNamingTheField() throws Exception {
+        mockMvc.perform(put("/api/policy/loads")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"windowOpeningMinutes\": 180, \"windowClosingMinutes\": 30, "
+                                + "\"maxLateralDifferencePercent\": -1, \"offloadingKind\": \"HARD\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value(containsString("Max lateral difference")));
     }
 
     @Test
