@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -71,6 +72,19 @@ class OffloadingCheckTest {
 
         assertFalse(result.passed());
         assertEquals(CheckKind.SOFT, result.kind());
+    }
+
+    @Test
+    void blockedGivesEachBlockedUldWithTheUldsInItsWay() {
+        Uld ml = uld("AKE10001R7", ATH, "ML");
+        Uld mr = uld("AKE10002R7", ATH, "MR");
+        Uld pl = uld("AKE10003R7", FRA, "PL");
+        Uld rl = uld("AKE10004R7", FRA, "RL");
+
+        Map<Uld, List<Uld>> blocked = new OffloadingCheck().blocked(List.of(ml, mr, pl, rl),
+                new Boeing747FreighterMainDeck(), new Airport(ATH));
+
+        assertEquals(Map.of(ml, List.of(pl, rl), mr, List.of(rl)), blocked);
     }
 
     private CheckResult run(CheckKind offloadingKind, Uld... ulds) {

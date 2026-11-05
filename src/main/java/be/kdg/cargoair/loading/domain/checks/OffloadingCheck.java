@@ -8,6 +8,7 @@ import be.kdg.cargoair.loading.domain.deck.Position;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -17,6 +18,20 @@ public class OffloadingCheck implements LoadCheck {
 
     @Override
     public CheckResult run(List<Uld> ulds, FloorPlan floorPlan, Airport destination, LoadPolicy policy) {
+        Map<Uld, List<Uld>> blocked = blocked(ulds, floorPlan, destination);
+        if (blocked.isEmpty()) {
+            return CheckResult.pass(NAME, policy.offloadingKind());
+        }
+
+        List<String> problems = new ArrayList<>();
+        for (Map.Entry<Uld, List<Uld>> entry : blocked.entrySet()) {
+            problems.add(describe(entry.getKey()) + " is blocked by " + describeAll(entry.getValue()));
+        }
+        return CheckResult.fail(NAME, policy.offloadingKind(), String.join("; ", problems));
+    }
+
+    // each uld for our destination that cannot get out, with the ulds in its way
+    public Map<Uld, List<Uld>> blocked(List<Uld> ulds, FloorPlan floorPlan, Airport destination) {
         Map<Position, Uld> onDeck = new HashMap<>();
         for (Uld uld : ulds) {
             if (uld.isPlaced()) {
@@ -24,21 +39,17 @@ public class OffloadingCheck implements LoadCheck {
             }
         }
 
-        List<String> problems = new ArrayList<>();
+        Map<Uld, List<Uld>> blocked = new LinkedHashMap<>();
         for (Uld uld : ulds) {
             if (!uld.isPlaced() || !uld.destination().equals(destination)) {
                 continue;
             }
             List<Uld> blockers = blockersOf(uld, floorPlan, onDeck, destination);
             if (!blockers.isEmpty()) {
-                problems.add(describe(uld) + " is blocked by " + describeAll(blockers));
+                blocked.put(uld, blockers);
             }
         }
-
-        if (problems.isEmpty()) {
-            return CheckResult.pass(NAME, policy.offloadingKind());
-        }
-        return CheckResult.fail(NAME, policy.offloadingKind(), String.join("; ", problems));
+        return blocked;
     }
 
     // empty when one route is clear, ulds for our destination can go out first so they never block
