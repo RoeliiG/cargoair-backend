@@ -11,6 +11,7 @@ import be.kdg.cargoair.flights.port.in.RecordActualArrivalUseCase;
 import be.kdg.cargoair.flights.port.in.RecordActualDepartureUseCase;
 import be.kdg.cargoair.flights.port.in.RecordActualTimeCommand;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -34,6 +35,7 @@ public class FlightController {
     private final RecordActualArrivalUseCase recordActualArrivalUseCase;
 
     // without a date the flights of today (UTC) are listed
+    @PreAuthorize("hasAnyRole('flight_planner', 'load_planner', 'admin')")
     @GetMapping
     public List<FlightSummaryResponse> findFlights(
             @RequestParam(required = false) String flightNumber,
@@ -49,6 +51,7 @@ public class FlightController {
                 .toList();
     }
 
+    @PreAuthorize("hasAnyRole('flight_planner', 'load_planner', 'admin')")
     @GetMapping("/{id}")
     public FlightResponse getFlight(@PathVariable UUID id) {
         Flight flight = getFlightQuery.getFlight(FlightId.of(id));
@@ -56,6 +59,7 @@ public class FlightController {
         return FlightResponse.from(flight);
     }
 
+    @PreAuthorize("hasRole('flight_planner')")
     @PostMapping("/{id}/actual-departure")
     public FlightResponse recordActualDeparture(@PathVariable UUID id, @RequestBody ActualDepartureRequest request) {
         RecordActualTimeCommand command = new RecordActualTimeCommand(FlightId.of(id), request.atd());
@@ -64,6 +68,7 @@ public class FlightController {
         return FlightResponse.from(flight);
     }
 
+    @PreAuthorize("hasRole('flight_planner')")
     @PostMapping("/{id}/actual-arrival")
     public FlightResponse recordActualArrival(@PathVariable UUID id, @RequestBody ActualArrivalRequest request) {
         RecordActualTimeCommand command = new RecordActualTimeCommand(FlightId.of(id), request.ata());
