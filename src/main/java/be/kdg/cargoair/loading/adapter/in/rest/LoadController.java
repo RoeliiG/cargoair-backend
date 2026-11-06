@@ -13,6 +13,7 @@ import be.kdg.cargoair.loading.port.in.GivePositionCommand;
 import be.kdg.cargoair.loading.port.in.GivePositionUseCase;
 import be.kdg.cargoair.loading.port.in.TakeOffDeckUseCase;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -40,11 +41,13 @@ public class LoadController {
     private final GetLoadPolicyQuery getLoadPolicyQuery;
     private final Clock clock;
 
+    @PreAuthorize("hasAnyRole('flight_planner', 'load_planner', 'admin')")
     @GetMapping
     public LoadResponse getLoad(@PathVariable UUID flightId) {
         return toResponse(getLoadQuery.getLoad(FlightId.of(flightId)));
     }
 
+    @PreAuthorize("hasRole('load_planner')")
     @PutMapping("/ulds/{code}/position")
     public LoadResponse givePosition(@PathVariable UUID flightId, @PathVariable String code,
                                      @RequestBody PositionRequest request) {
@@ -53,16 +56,19 @@ public class LoadController {
         return toResponse(givePositionUseCase.givePosition(command));
     }
 
+    @PreAuthorize("hasRole('load_planner')")
     @DeleteMapping("/ulds/{code}/position")
     public LoadResponse takeOffDeck(@PathVariable UUID flightId, @PathVariable String code) {
         return toResponse(takeOffDeckUseCase.takeOffDeck(FlightId.of(flightId), new UldCode(code)));
     }
 
+    @PreAuthorize("hasRole('load_planner')")
     @PostMapping("/check")
     public LoadResponse checkLoad(@PathVariable UUID flightId) {
         return toResponse(checkLoadQuery.checkLoad(FlightId.of(flightId)));
     }
 
+    @PreAuthorize("hasRole('load_planner')")
     @PostMapping("/final")
     public LoadResponse declareFinal(@PathVariable UUID flightId, @RequestBody FinalLoadRequest request) {
         DeclareFinalLoadCommand command = new DeclareFinalLoadCommand(FlightId.of(flightId),

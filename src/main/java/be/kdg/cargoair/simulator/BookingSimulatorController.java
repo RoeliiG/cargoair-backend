@@ -7,6 +7,7 @@ import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.amqp.support.converter.MessageConverter;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -29,6 +30,7 @@ public class BookingSimulatorController {
     private final RabbitTemplate rabbitTemplate;
     private final MessageConverter jsonMessageConverter;
 
+    @PreAuthorize("hasRole('admin')")
     @PostMapping("/bookings")
     @ResponseStatus(HttpStatus.ACCEPTED)
     public void book(@RequestBody List<BookingRequest> bookings) {
