@@ -33,7 +33,11 @@ class DefaultBookUldUseCase implements BookUldUseCase {
         FlightKey key = new FlightKey(command.flightNumber(), date, command.departureAirport());
         // the FLM may still be on its way, so the message is retried
         Flight flight = loadingFlightLoadPort.loadByKey(key)
-                .orElseThrow(() -> new FlightNotKnownException("Flight " + key + " not known"));
+                .orElseThrow(() -> {
+                    log.warn("Booking {} is for unknown flight {}, it is retried and then set aside",
+                            command.messageId(), key);
+                    return new FlightNotKnownException("Flight " + key + " not known");
+                });
 
         if (!flight.book(command.code(), command.weight(), command.destination())) {
             log.info("Skipped booking {}: ULD {} is already booked on flight {}", command.messageId(),

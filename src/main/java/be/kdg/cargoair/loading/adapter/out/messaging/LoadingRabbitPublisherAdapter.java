@@ -4,6 +4,8 @@ import be.kdg.cargoair.common.messages.LoadDeclaredFinalEvent;
 import be.kdg.cargoair.config.PartnersRabbitTopology;
 import be.kdg.cargoair.loading.adapter.config.LoadingRabbitTopology;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.amqp.AmqpException;
 import org.springframework.amqp.core.MessageProperties;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.amqp.support.converter.MessageConverter;
@@ -13,6 +15,7 @@ import org.springframework.stereotype.Component;
 import java.util.Date;
 
 // the CPM goes to flight planning and to the partners, each send is retried on its own by the outbox
+@Slf4j
 @Component
 @RequiredArgsConstructor
 class LoadingRabbitPublisherAdapter {
@@ -36,6 +39,11 @@ class LoadingRabbitPublisherAdapter {
         properties.setMessageId(event.messageId().toString());
         properties.setTimestamp(Date.from(event.producedAt()));
         properties.setHeader("format-version", event.formatVersion());
-        rabbitTemplate.send(exchange, routingKey, jsonMessageConverter.toMessage(event, properties));
+        try {
+            rabbitTemplate.send(exchange, routingKey, jsonMessageConverter.toMessage(event, properties));
+        } catch (AmqpException e) {
+            log.warn("Could not send CPM {} with routing key {}, it is sent again later", event.messageId(), routingKey);
+            throw e;
+        }
     }
 }
