@@ -1,8 +1,25 @@
 
 @baseUrl = http://localhost:8080/api
 
+### log in as the flight planner, the token is kept for the requests below
+POST http://localhost:8180/realms/cargoair/protocol/openid-connect/token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=password&client_id=cargoair-frontend&username=flightplanner&password=password
+
+> {% client.global.set("flightToken", response.body.access_token); %}
+
+### log in as the admin, the token is kept for the requests below
+POST http://localhost:8180/realms/cargoair/protocol/openid-connect/token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=password&client_id=cargoair-frontend&username=cargoadmin&password=password
+
+> {% client.global.set("adminToken", response.body.access_token); %}
+
 ### Flights of today (UTC), sorted by STD
 GET {{baseUrl}}/flights
+Authorization: Bearer {{flightToken}}
 Accept: application/json
 
 > {%
@@ -11,14 +28,17 @@ Accept: application/json
 
 ### Flights of one day, filtered by number, airports and state
 GET {{baseUrl}}/flights?date=2026-11-04&flightNumber=HJ221&departureAirport=BRU&arrivalAirport=JFK&state=SCHEDULED
+Authorization: Bearer {{flightToken}}
 Accept: application/json
 
 ### One flight with its delays
 GET {{baseUrl}}/flights/{{flightId}}
+Authorization: Bearer {{flightToken}}
 Accept: application/json
 
 ### Register a departure delay (moves ETD and ETA): the delayId in the response is used below
 POST {{baseUrl}}/flights/{{flightId}}/delays
+Authorization: Bearer {{flightToken}}
 Content-Type: application/json
 
 {
@@ -34,6 +54,7 @@ Content-Type: application/json
 
 ### Correct the delay
 PUT {{baseUrl}}/flights/{{flightId}}/delays/{{delayId}}
+Authorization: Bearer {{flightToken}}
 Content-Type: application/json
 
 {
@@ -43,9 +64,11 @@ Content-Type: application/json
 
 ### Remove the delay
 DELETE {{baseUrl}}/flights/{{flightId}}/delays/{{delayId}}
+Authorization: Bearer {{flightToken}}
 
 ### A delay of 0 minutes (400)
 POST {{baseUrl}}/flights/{{flightId}}/delays
+Authorization: Bearer {{flightToken}}
 Content-Type: application/json
 
 {
@@ -57,6 +80,7 @@ Content-Type: application/json
 
 ### Record the departure (409 as long as the final load (CPM) is not received)
 POST {{baseUrl}}/flights/{{flightId}}/actual-departure
+Authorization: Bearer {{flightToken}}
 Content-Type: application/json
 
 {
@@ -65,6 +89,7 @@ Content-Type: application/json
 
 ### Record the arrival (only after the departure)
 POST {{baseUrl}}/flights/{{flightId}}/actual-arrival
+Authorization: Bearer {{flightToken}}
 Content-Type: application/json
 
 {
@@ -73,18 +98,22 @@ Content-Type: application/json
 
 ### Unknown flight (404)
 GET {{baseUrl}}/flights/00000000-0000-0000-0000-000000000000
+Authorization: Bearer {{flightToken}}
 Accept: application/json
 
 ### IATA delay codes
 GET {{baseUrl}}/delay-codes
+Authorization: Bearer {{flightToken}}
 Accept: application/json
 
 ### Flight policy
 GET {{baseUrl}}/policy/flights
+Authorization: Bearer {{flightToken}}
 Accept: application/json
 
 ### Change the flight policy (both fields are required)
 PUT {{baseUrl}}/policy/flights
+Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 
 {
