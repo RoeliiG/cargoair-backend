@@ -25,7 +25,11 @@ class DefaultEstimateDepartureUseCase implements EstimateDepartureUseCase {
     @Transactional
     public void estimateDeparture(EstimateDepartureCommand command) {
         Flight flight = loadingFlightLoadPort.loadById(command.flightId())
-                .orElseThrow(() -> new FlightNotKnownException("Flight " + command.flightId().uuid() + " not known"));
+                .orElseThrow(() -> {
+                    log.warn("ETD {} is for unknown flight {}, it is retried and then set aside",
+                            command.messageId(), command.flightId().uuid());
+                    return new FlightNotKnownException("Flight " + command.flightId().uuid() + " not known");
+                });
 
         if (!flight.estimateDeparture(command.etd(), command.sequence())) {
             log.info("Skipped ETD {}: sequence {} is not newer than {} for flight {}", command.messageId(),

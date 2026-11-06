@@ -25,7 +25,11 @@ class DefaultMarkDepartedUseCase implements MarkDepartedUseCase {
     @Transactional
     public void markDeparted(FlightMessageCommand command) {
         Flight flight = loadingFlightLoadPort.loadById(command.flightId())
-                .orElseThrow(() -> new FlightNotKnownException("Flight " + command.flightId().uuid() + " not known"));
+                .orElseThrow(() -> {
+                    log.warn("MVT-AD {} is for unknown flight {}, it is retried and then set aside",
+                            command.messageId(), command.flightId().uuid());
+                    return new FlightNotKnownException("Flight " + command.flightId().uuid() + " not known");
+                });
 
         if (flight.isDeparted()) {
             log.info("Skipped MVT-AD {}: flight {} already departed", command.messageId(), flight.getKey());
