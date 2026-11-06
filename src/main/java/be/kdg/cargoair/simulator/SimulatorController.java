@@ -4,6 +4,7 @@ import be.kdg.cargoair.common.messages.ScheduleMessage;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -21,6 +22,7 @@ public class SimulatorController {
 
     private final SimulatorPublisher simulatorPublisher;
 
+    @PreAuthorize("hasRole('admin')")
     @PostMapping("/schedules")
     @ResponseStatus(HttpStatus.ACCEPTED)
     public void simulateSchedules(@RequestBody List<ScheduleRequest> requests) {
