@@ -11,6 +11,7 @@ import be.kdg.cargoair.flights.port.in.RegisterDelayUseCase;
 import be.kdg.cargoair.flights.port.in.RemoveDelayCommand;
 import be.kdg.cargoair.flights.port.in.RemoveDelayUseCase;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -30,6 +31,7 @@ public class DelayController {
     private final ChangeDelayUseCase changeDelayUseCase;
     private final RemoveDelayUseCase removeDelayUseCase;
 
+    @PreAuthorize("hasRole('flight_planner')")
     @PostMapping
     public FlightResponse registerDelay(@PathVariable UUID id, @RequestBody RegisterDelayRequest request) {
         RegisterDelayCommand command = new RegisterDelayCommand(FlightId.of(id), request.kind(), request.minutes(),
@@ -39,6 +41,7 @@ public class DelayController {
         return FlightResponse.from(flight);
     }
 
+    @PreAuthorize("hasRole('flight_planner')")
     @PutMapping("/{delayId}")
     public FlightResponse changeDelay(@PathVariable UUID id, @PathVariable UUID delayId,
                                       @RequestBody ChangeDelayRequest request) {
@@ -49,6 +52,7 @@ public class DelayController {
         return FlightResponse.from(flight);
     }
 
+    @PreAuthorize("hasRole('flight_planner')")
     @DeleteMapping("/{delayId}")
     public FlightResponse removeDelay(@PathVariable UUID id, @PathVariable UUID delayId) {
         Flight flight = removeDelayUseCase.removeDelay(new RemoveDelayCommand(FlightId.of(id), DelayId.of(delayId)));
