@@ -8,6 +8,7 @@ import be.kdg.cargoair.common.messages.FlightLandedEvent;
 import be.kdg.cargoair.common.messages.FlightRemovedEvent;
 import be.kdg.cargoair.common.messages.IntegrationMessage;
 import be.kdg.cargoair.config.PartnersRabbitTopology;
+import be.kdg.cargoair.config.RabbitConfiguration;
 import be.kdg.cargoair.flights.adapter.config.FlightsRabbitTopology;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -19,8 +20,6 @@ import org.springframework.amqp.support.converter.MessageConverter;
 import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;
 
-import java.time.Instant;
-import java.util.Date;
 import java.util.UUID;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
@@ -97,14 +96,16 @@ class FlightsRabbitPublisherAdapter {
     }
 
     private void sendJson(String exchange, String routingKey, IntegrationMessage event) {
-        MessageProperties properties = identity(event.messageId(), event.producedAt(), event.formatVersion());
+        MessageProperties properties = RabbitConfiguration.messageProperties(event.messageId(), event.producedAt(),
+                event.formatVersion());
         send(exchange, routingKey, jsonMessageConverter.toMessage(event, properties));
     }
 
     // the telegram gets its own id, derived from the event, so a resend keeps the same id
     private void sendTelegram(MvtTelegram telegram, IntegrationMessage event) {
         UUID telegramId = UUID.nameUUIDFromBytes((event.messageId() + telegram.type().name()).getBytes(UTF_8));
-        MessageProperties properties = identity(telegramId, event.producedAt(), TELEGRAM_FORMAT_VERSION);
+        MessageProperties properties = RabbitConfiguration.messageProperties(telegramId, event.producedAt(),
+                TELEGRAM_FORMAT_VERSION);
         String routingKey = PartnersRabbitTopology.MVT.formatted(telegram.type().name().toLowerCase());
         send(PartnersRabbitTopology.EXCHANGE, routingKey, telegramConverter.toMessage(telegram, properties));
     }
@@ -118,14 +119,5 @@ class FlightsRabbitPublisherAdapter {
                     message.getMessageProperties().getMessageId(), routingKey);
             throw e;
         }
-    }
-
-    // every message carries its id, time and version in the properties, the telegram text has no room for them
-    private static MessageProperties identity(UUID messageId, Instant producedAt, int formatVersion) {
-        MessageProperties properties = new MessageProperties();
-        properties.setMessageId(messageId.toString());
-        properties.setTimestamp(Date.from(producedAt));
-        properties.setHeader("format-version", formatVersion);
-        return properties;
     }
 }
