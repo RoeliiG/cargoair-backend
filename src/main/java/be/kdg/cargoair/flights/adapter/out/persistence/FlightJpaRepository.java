@@ -1,5 +1,6 @@
 package be.kdg.cargoair.flights.adapter.out.persistence;
 
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.time.LocalDate;
@@ -11,7 +12,10 @@ interface FlightJpaRepository extends JpaRepository<FlightJpaEntity, UUID> {
     boolean existsByFlightNumberAndScheduledDepartureDateAndDepartureAirport(
             String flightNumber, LocalDate scheduledDepartureDate, String departureAirport);
 
+    // the delays come in the same select, otherwise every flight in the list costs one extra query
+    @EntityGraph(attributePaths = "delays")
     List<FlightJpaEntity> findByScheduledDepartureDateOrderByScheduledDeparture(LocalDate scheduledDepartureDate);
 
+    @EntityGraph(attributePaths = "delays")
     List<FlightJpaEntity> findByScheduledDepartureDateLessThanEqual(LocalDate date);
 }
