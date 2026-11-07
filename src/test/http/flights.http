@@ -2,18 +2,18 @@
 @baseUrl = http://localhost:8080/api
 
 ### log in as the flight planner, the token is kept for the requests below
-POST http://localhost:8180/realms/cargoair/protocol/openid-connect/token
+POST {{keycloak}}/protocol/openid-connect/token
 Content-Type: application/x-www-form-urlencoded
 
-grant_type=password&client_id=cargoair-frontend&username=flightplanner&password=password
+grant_type=password&client_id={{client-id}}&client_secret={{client-secret}}&username={{flight-planner}}&password={{password}}&scope=openid
 
 > {% client.global.set("flightToken", response.body.access_token); %}
 
 ### log in as the admin, the token is kept for the requests below
-POST http://localhost:8180/realms/cargoair/protocol/openid-connect/token
+POST {{keycloak}}/protocol/openid-connect/token
 Content-Type: application/x-www-form-urlencoded
 
-grant_type=password&client_id=cargoair-frontend&username=cargoadmin&password=password
+grant_type=password&client_id={{client-id}}&client_secret={{client-secret}}&username={{admin}}&password={{password}}&scope=openid
 
 > {% client.global.set("adminToken", response.body.access_token); %}
 
