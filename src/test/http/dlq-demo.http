@@ -4,9 +4,26 @@
 # the feed only sends the day of the month, so pick a date in the next two weeks
 @date = 2026-11-12
 
+### log in as the load planner, the token is kept for the requests below
+POST {{keycloak}}/protocol/openid-connect/token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=password&client_id={{client-id}}&client_secret={{client-secret}}&username={{load-planner}}&password={{password}}&scope=openid
+
+> {% client.global.set("loadToken", response.body.access_token); %}
+
+### log in as the admin, the token is kept for the requests below
+POST {{keycloak}}/protocol/openid-connect/token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=password&client_id={{client-id}}&client_secret={{client-secret}}&username={{admin}}&password={{password}}&scope=openid
+
+> {% client.global.set("adminToken", response.body.access_token); %}
+
 ### 1. booking for a flight load planning does not know yet
 ### it is retried 3 times (1, 2 and 4 seconds) and then lands in loading.cargo-feed.dlq
 POST http://localhost:8080/api/simulator/bookings
+Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 
 [
@@ -59,9 +76,11 @@ Content-Type: application/json
 
 ### 5. the booking is there, exactly once
 GET http://localhost:8080/api/flights/{{flightId}}/load
+Authorization: Bearer {{loadToken}}
 
 ### 6. the same booking once more: nothing changes, the log only says "Skipped booking ... already booked"
 POST http://localhost:8080/api/simulator/bookings
+Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 
 [

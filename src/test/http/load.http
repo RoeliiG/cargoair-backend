@@ -1,11 +1,29 @@
 ### fill in the id of a flight that load planning knows
 @flightId = 00000000-0000-0000-0000-000000000000
 
+### log in as the load planner, the token is kept for the requests below
+POST {{keycloak}}/protocol/openid-connect/token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=password&client_id={{client-id}}&client_secret={{client-secret}}&username={{load-planner}}&password={{password}}&scope=openid
+
+> {% client.global.set("loadToken", response.body.access_token); %}
+
+### log in as the admin, the token is kept for the requests below
+POST {{keycloak}}/protocol/openid-connect/token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=password&client_id={{client-id}}&client_secret={{client-secret}}&username={{admin}}&password={{password}}&scope=openid
+
+> {% client.global.set("adminToken", response.body.access_token); %}
+
 ### load of one flight, with window and fresh checks
 GET http://localhost:8080/api/flights/{{flightId}}/load
+Authorization: Bearer {{loadToken}}
 
 ### give a uld a position (also moves it)
 PUT http://localhost:8080/api/flights/{{flightId}}/load/ulds/AKE16689R7/position
+Authorization: Bearer {{loadToken}}
 Content-Type: application/json
 
 {
@@ -14,12 +32,15 @@ Content-Type: application/json
 
 ### take a uld off the deck
 DELETE http://localhost:8080/api/flights/{{flightId}}/load/ulds/AKE16689R7/position
+Authorization: Bearer {{loadToken}}
 
 ### check the load, only inside the loading window
 POST http://localhost:8080/api/flights/{{flightId}}/load/check
+Authorization: Bearer {{loadToken}}
 
 ### declare the load final, confirming the soft warnings by name
 POST http://localhost:8080/api/flights/{{flightId}}/load/final
+Authorization: Bearer {{loadToken}}
 Content-Type: application/json
 
 {
@@ -28,12 +49,15 @@ Content-Type: application/json
 
 ### the 747 main deck
 GET http://localhost:8080/api/floor-plans/b747-400f
+Authorization: Bearer {{loadToken}}
 
 ### load policy
 GET http://localhost:8080/api/policy/loads
+Authorization: Bearer {{loadToken}}
 
 ### change the load policy
 PUT http://localhost:8080/api/policy/loads
+Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 
 {

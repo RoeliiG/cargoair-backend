@@ -2,8 +2,17 @@
 
 @baseUrl = http://localhost:8080/api
 
+### log in as the admin, the token is kept for the requests below
+POST {{keycloak}}/protocol/openid-connect/token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=password&client_id={{client-id}}&client_secret={{client-secret}}&username={{admin}}&password={{password}}&scope=openid
+
+> {% client.global.set("adminToken", response.body.access_token); %}
+
 ### 1. Two schedules, one message each (only with the dev profile)
 POST {{baseUrl}}/simulator/schedules
+Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 
 [
@@ -34,6 +43,7 @@ Content-Type: application/json
 ### 2. Invalid period (to before from)
 ### Flight planning refuses it; it ends up in flights.schedule-feed.dlq
 POST {{baseUrl}}/simulator/schedules
+Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 
 [
@@ -53,6 +63,7 @@ Content-Type: application/json
 ### 3. Create bookings (only with the dev profile)
 ### The flights must exist in load planning first
 POST {{baseUrl}}/simulator/bookings
+Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 
 [
