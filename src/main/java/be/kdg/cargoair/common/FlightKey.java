@@ -16,4 +16,10 @@ public record FlightKey(String flightNumber, LocalDate scheduledDepartureDate, A
             throw new IllegalArgumentException("Departure airport must not be null");
         }
     }
+
+    // short form for logs and error messages, like HJ221/2026-11-09/BRU
+    @Override
+    public String toString() {
+        return flightNumber + "/" + scheduledDepartureDate + "/" + departureAirport.code();
+    }
 }

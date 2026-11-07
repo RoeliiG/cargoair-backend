@@ -7,11 +7,13 @@ import be.kdg.cargoair.flights.port.in.RemoveDelayUseCase;
 import be.kdg.cargoair.flights.port.out.FlightLoadPort;
 import be.kdg.cargoair.flights.port.out.FlightUpdatePort;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 class DefaultRemoveDelayUseCase implements RemoveDelayUseCase {
@@ -28,6 +30,8 @@ class DefaultRemoveDelayUseCase implements RemoveDelayUseCase {
         flight.removeDelay(command.delayId());
 
         flightUpdatePorts.forEach(port -> port.update(flight));
+        log.info("Removed delay {} from flight {}, ETD {} ETA {}", command.delayId().uuid(), flight.getKey(),
+                flight.estimatedDeparture(), flight.estimatedArrival());
         return flight;
     }
 }

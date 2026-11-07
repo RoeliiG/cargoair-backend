@@ -38,5 +38,6 @@ class DefaultReceiveFinalLoadUseCase implements ReceiveFinalLoadUseCase {
             return;
         }
         flightUpdatePorts.forEach(port -> port.update(flight));
+        log.info("Received the final load (CPM {}) of flight {}", command.messageId(), flight.getKey());
     }
 }

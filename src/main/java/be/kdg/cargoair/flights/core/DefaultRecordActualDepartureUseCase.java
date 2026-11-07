@@ -8,6 +8,7 @@ import be.kdg.cargoair.flights.port.out.FlightLoadPort;
 import be.kdg.cargoair.flights.port.out.FlightPolicyLoadPort;
 import be.kdg.cargoair.flights.port.out.FlightUpdatePort;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,6 +16,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 class DefaultRecordActualDepartureUseCase implements RecordActualDepartureUseCase {
@@ -33,6 +35,7 @@ class DefaultRecordActualDepartureUseCase implements RecordActualDepartureUseCas
         flight.recordActualDeparture(command.time(), Instant.now(clock), flightPolicyLoadPort.load());
 
         flightUpdatePorts.forEach(port -> port.update(flight));
+        log.info("Recorded actual departure {} of flight {}", command.time(), flight.getKey());
         return flight;
     }
 }

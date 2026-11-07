@@ -53,6 +53,7 @@ class DefaultScheduleFlightsUseCase implements ScheduleFlightsUseCase {
             Flight flight = Flight.create(planned.flightNumber(), planned.departureAirport(),
                     planned.arrivalAirport(), planned.aircraftRegistration(), planned.std(), planned.sta());
             flightUpdatePorts.forEach(port -> port.update(flight));
+            log.info("Created flight {} from message {}", key, command.messageId());
         }
     }
 }
