@@ -37,5 +37,6 @@ class DefaultEstimateDepartureUseCase implements EstimateDepartureUseCase {
             return;
         }
         loadingFlightUpdatePorts.forEach(port -> port.update(flight));
+        log.info("Applied ETD {} (sequence {}) to flight {}", command.etd(), command.sequence(), flight.getKey());
     }
 }

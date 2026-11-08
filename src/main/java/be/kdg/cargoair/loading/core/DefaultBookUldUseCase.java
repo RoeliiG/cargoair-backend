@@ -45,5 +45,7 @@ class DefaultBookUldUseCase implements BookUldUseCase {
             return;
         }
         loadingFlightUpdatePorts.forEach(port -> port.update(flight));
+        log.info("Booked ULD {} ({}) on flight {} from message {}", command.code().code(), command.weight(), key,
+                command.messageId());
     }
 }

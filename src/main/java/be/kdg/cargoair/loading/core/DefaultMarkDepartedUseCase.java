@@ -37,5 +37,6 @@ class DefaultMarkDepartedUseCase implements MarkDepartedUseCase {
         }
         flight.markDeparted(command.sequence());
         loadingFlightUpdatePorts.forEach(port -> port.update(flight));
+        log.info("Flight {} departed, its load is closed", flight.getKey());
     }
 }

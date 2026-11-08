@@ -31,5 +31,6 @@ class DefaultRemoveLoadingFlightUseCase implements RemoveLoadingFlightUseCase {
             return;
         }
         loadingFlightUpdatePorts.forEach(port -> port.delete(found.get()));
+        log.info("Removed flight {} from load planning", found.get().getKey());
     }
 }

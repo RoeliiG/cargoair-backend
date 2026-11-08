@@ -32,5 +32,6 @@ class DefaultAnnounceFlightUseCase implements AnnounceFlightUseCase {
                 command.destination(), command.std());
 
         loadingFlightUpdatePorts.forEach(port -> port.update(flight));
+        log.info("Announced flight {} from FLM {}, STD {}", flight.getKey(), command.messageId(), command.std());
     }
 }

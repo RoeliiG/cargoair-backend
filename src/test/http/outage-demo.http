@@ -1,0 +1,66 @@
+### broker outage: run the app with the dev profile, run the requests one by one
+### a delay registered while RabbitMQ is down is kept in the outbox and sent once RabbitMQ is back
+@baseUrl = http://localhost:8080/api
+@partners = http://localhost:8000/api
+
+### log in as the flight planner, the token is kept for the requests below
+POST {{keycloak}}/protocol/openid-connect/token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=password&client_id={{client-id}}&client_secret={{client-secret}}&username={{flight-planner}}&password={{password}}&scope=openid
+
+> {% client.global.set("flightToken", response.body.access_token); %}
+
+### log in as the load planner, the token is kept for the requests below
+POST {{keycloak}}/protocol/openid-connect/token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=password&client_id={{client-id}}&client_secret={{client-secret}}&username={{load-planner}}&password={{password}}&scope=openid
+
+> {% client.global.set("loadToken", response.body.access_token); %}
+
+### 1. pick a flight of today (plan one with simulator.http if the list is empty)
+GET {{baseUrl}}/flights
+Authorization: Bearer {{flightToken}}
+Accept: application/json
+
+> {% client.global.set("flightId", response.body[0].id); %}
+
+### load planning must know the flight too (200), note its etd
+GET {{baseUrl}}/flights/{{flightId}}/load
+Authorization: Bearer {{loadToken}}
+Accept: application/json
+
+### 2. stop RabbitMQ in a terminal (in the infrastructure folder):
+###    docker compose stop app_rabbitmq
+### then register a delay: the request still works, the flight is saved with the new ETD and ETA
+### the log shows a WARN "Could not send message ..." for every message that could not go out
+POST {{baseUrl}}/flights/{{flightId}}/delays
+Authorization: Bearer {{flightToken}}
+Content-Type: application/json
+
+{
+  "kind": "DEPARTURE",
+  "minutes": 30,
+  "code": 93,
+  "description": "outage demo"
+}
+
+### 3. the messages wait in the outbox, check it in a terminal:
+###    docker exec cargoair-app_postgres-1 psql -U kdg -d kdg -c "select event_type, status, completion_attempts from kdg_events.event_publication"
+### every 10 seconds the log says "Resubmitting ..." and the attempts go up, the status stays FAILED
+GET {{baseUrl}}/flights/{{flightId}}
+Authorization: Bearer {{flightToken}}
+Accept: application/json
+
+### 4. start RabbitMQ again:
+###    docker compose start app_rabbitmq
+### within about 10 seconds the outbox query above returns 0 rows
+### the partner service got the MVT-ED and the MVT-EA of the delay, each once (the newest are last, duplicateOf is null)
+GET {{partners}}/messages?limit=2
+Accept: application/json
+
+### 5. load planning got the JSON event: the etd moved 30 minutes, the log says "Applied ETD ..."
+GET {{baseUrl}}/flights/{{flightId}}/load
+Authorization: Bearer {{loadToken}}
+Accept: application/json
