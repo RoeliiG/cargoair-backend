@@ -136,6 +136,10 @@ public class Flight {
     }
 
     public LoadReport check(Instant now, LoadPolicy policy) {
+        // a flight can leave early, then the window is still open
+        if (departed) {
+            throw new LoadStateException("Flight " + key.flightNumber() + " has departed");
+        }
         if (!window(policy).isOpenAt(now)) {
             throw new LoadStateException("The loading window of flight " + key.flightNumber() + " is closed");
         }

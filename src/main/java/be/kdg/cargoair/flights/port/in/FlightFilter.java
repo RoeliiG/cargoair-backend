@@ -6,7 +6,7 @@ import be.kdg.cargoair.flights.domain.FlightState;
 
 import java.time.LocalDate;
 
-// every field may be null: null means no filter, a missing date means today (UTC)
+// every field may be null: null means no filter, the date is a day in Brussels, a missing date means today
 public record FlightFilter(String flightNumber, LocalDate date, Airport departureAirport, Airport arrivalAirport,
                            FlightState state) {
 

@@ -15,6 +15,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -39,8 +40,8 @@ class FlightPersistenceAdapter implements FlightLoadPort, FlightUpdatePort {
     }
 
     @Override
-    public List<Flight> loadByDate(LocalDate scheduledDepartureDate) {
-        return repository.findByScheduledDepartureDateOrderByScheduledDeparture(scheduledDepartureDate).stream()
+    public List<Flight> loadScheduledBetween(Instant from, Instant to) {
+        return repository.findByScheduledDepartureGreaterThanEqualAndScheduledDepartureLessThanOrderByScheduledDeparture(from, to).stream()
                 .map(this::toDomain)
                 .toList();
     }

@@ -11,6 +11,9 @@ public record LoadPolicy(Duration windowOpening,
                          BigDecimal maxLateralDifferencePercent,
                          CheckKind offloadingKind) {
 
+    // the column is NUMERIC(5, 2)
+    private static final BigDecimal MAX_PERCENT = new BigDecimal("999.99");
+
     public LoadPolicy {
         if (windowOpening == null || windowOpening.isNegative()) {
             throw new IllegalArgumentException("Window opening must be 0 minutes or more before STD");
@@ -24,6 +27,10 @@ public record LoadPolicy(Duration windowOpening,
         }
         if (maxLateralDifferencePercent == null || maxLateralDifferencePercent.signum() < 0) {
             throw new IllegalArgumentException("Max lateral difference must be 0% or more");
+        }
+        if (maxLateralDifferencePercent.compareTo(MAX_PERCENT) > 0
+                || maxLateralDifferencePercent.stripTrailingZeros().scale() > 2) {
+            throw new IllegalArgumentException("Max lateral difference must be at most 999.99% with at most 2 decimals");
         }
         if (offloadingKind == null) {
             throw new IllegalArgumentException("Offloading kind must not be null");

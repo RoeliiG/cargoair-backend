@@ -4,6 +4,7 @@ import be.kdg.cargoair.common.FlightKey;
 import be.kdg.cargoair.flights.domain.Flight;
 import be.kdg.cargoair.flights.domain.FlightId;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -14,8 +15,8 @@ public interface FlightLoadPort {
 
     boolean existsByKey(FlightKey key);
 
-    // sorted by STD
-    List<Flight> loadByDate(LocalDate scheduledDepartureDate);
+    // from is included, to is not, sorted by STD
+    List<Flight> loadScheduledBetween(Instant from, Instant to);
 
     List<Flight> loadScheduledOnOrBefore(LocalDate date);
 }

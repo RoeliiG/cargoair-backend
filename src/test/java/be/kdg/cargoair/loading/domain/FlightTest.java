@@ -165,6 +165,14 @@ class FlightTest {
     }
 
     @Test
+    void checkAfterAnEarlyDepartureIsRefused() {
+        Flight flight = bookedFlight();
+        flight.markDeparted(2);
+
+        assertThrows(LoadStateException.class, () -> flight.check(insideWindow, policy));
+    }
+
+    @Test
     void finalLoadWithConfirmedWarningSendsCpmWithPlacedUldsOnly() {
         Flight flight = balancedFlightWithOneUldLeft();
 
