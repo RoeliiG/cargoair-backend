@@ -34,7 +34,7 @@ public class FlightController {
     private final RecordActualDepartureUseCase recordActualDepartureUseCase;
     private final RecordActualArrivalUseCase recordActualArrivalUseCase;
 
-    // without a date the flights of today (UTC) are listed
+    // the date is a day in Brussels, without a date the flights of today are listed
     @PreAuthorize("hasAnyRole('flight_planner', 'load_planner', 'admin')")
     @GetMapping
     public List<FlightSummaryResponse> findFlights(

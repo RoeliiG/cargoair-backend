@@ -17,7 +17,7 @@ grant_type=password&client_id={{client-id}}&client_secret={{client-secret}}&user
 
 > {% client.global.set("adminToken", response.body.access_token); %}
 
-### Flights of today (UTC), sorted by STD
+### Flights of today (Brussels), sorted by STD
 GET {{baseUrl}}/flights
 Authorization: Bearer {{flightToken}}
 Accept: application/json

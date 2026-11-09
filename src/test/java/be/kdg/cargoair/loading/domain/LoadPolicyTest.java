@@ -55,4 +55,19 @@ class LoadPolicyTest {
     void negativePercentIsRefused() {
         assertThrows(IllegalArgumentException.class, () -> policy(720, 20, "-1"));
     }
+
+    @Test
+    void highestPercentTheDatabaseCanStoreIsAllowed() {
+        assertDoesNotThrow(() -> policy(720, 20, "999.99"));
+    }
+
+    @Test
+    void percentAboveWhatTheDatabaseCanStoreIsRefused() {
+        assertThrows(IllegalArgumentException.class, () -> policy(720, 20, "1000"));
+    }
+
+    @Test
+    void percentWithThreeDecimalsIsRefused() {
+        assertThrows(IllegalArgumentException.class, () -> policy(720, 20, "10.123"));
+    }
 }

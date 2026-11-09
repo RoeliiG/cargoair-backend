@@ -16,10 +16,6 @@ public record ScheduleMessage(UUID messageId, Instant producedAt, int formatVers
 
     public static final int FORMAT_VERSION = 1;
 
-    public ScheduleMessage {
-        weekdays = List.copyOf(weekdays);
-    }
-
     public ScheduleMessage(LocalDate periodFrom, LocalDate periodTo, List<DayOfWeek> weekdays,
                            LocalTime departureTime, LocalTime arrivalTime, String flightNumber,
                            String departureAirport, String arrivalAirport, String aircraftRegistration) {
