@@ -1,94 +1,63 @@
-# Cargo Air backend
+# CargoAir Backend
 
-Backend for the air freight operations of Programming 6: flight planning and load planning as a Spring Modulith application.
+## Challenges & Accomplishments
 
-## Requirements
+### Challenges
 
-- JDK 25
-- Docker
+- **Not losing messages when RabbitMQ is down.** A change and its messages have to be saved together. We used the Spring Modulith outbox and a job that sends failed messages again.
+- **Two bounded contexts that share no tables.** Load planning keeps its own copy of a flight, built from events. An older ETD can arrive after a newer one, so every event has a sequence number.
+- **Dates in IATA messages.** A telegram only has the day of the month and a time, so the full date has to be derived. The cases around midnight and the end of a month took the most tests.
+- **The offloading check.** We had to work out the routes to the door for every position, including the nose and tail positions that need a clear row.
+- **Time zones.** Everything is stored in UTC, but the planners work in Brussels time. Late flights were listed under the wrong day until we searched by the day in Brussels.
+- **Keycloak.** Getting the roles and the audience right for both the API and the React app took several tries.
 
-## Running
+### What we are most proud of
 
-Start the infrastructure (PostgreSQL, RabbitMQ, the partner service and Keycloak):
+- A delay registered while RabbitMQ is down is saved, and every message goes out once when RabbitMQ is back. We tested this with a real outage (`outage-demo.http`).
+- The rules live in the domain. The time calculations are in `Departure` and `Arrival`, and a new load check is one new class.
+- A message that cannot be processed is retried, then set aside in a dead letter queue, and it can be replayed (`dlq-demo.http`).
 
-```bash
-cd infrastructure
-docker compose up -d
-cd ..
-```
+---
 
-A fresh clone has no Keycloak realm yet. Follow [keycloak_setup.md](keycloak_setup.md) once.
+## ✅ Finished Features
 
-Start the application. The simulator only exists with the `dev` profile:
+### Flights
 
-```bash
-./mvnw spring-boot:run "-Dspring-boot.run.profiles=dev"
-```
+- [x] Creating flights from SSM messages, without duplicates when a message arrives twice
+- [x] Sending an FLM for every created flight
+- [x] Registering, changing and removing delays, as far as the state of the flight allows
+- [x] Calculating ETD and ETA from the delays
+- [x] Recording the actual departure and arrival with the tolerance rules
+- [x] Refusing the departure until the final load has been received
+- [x] Sending MVT-ED, MVT-EA, MVT-AD and MVT-AA telegrams
+- [x] Removing flights and their load after the retention period
 
-| Service | Address |
-|---|---|
-| API | http://localhost:8080/api |
-| Keycloak | http://localhost:8180 |
-| RabbitMQ management | http://localhost:15672 (user / password) |
-| Partner service | http://localhost:8000 |
-| PostgreSQL | localhost:5443 |
+### Cargo
 
-## Users
+- [x] Booking ULDs from ULD messages, without duplicates
+- [x] Floor plan of the Boeing 747-400 freighter main deck
+- [x] Giving a ULD a position, moving it and taking it off the deck inside the loading window
+- [x] Load checks: lateral balance, offloading and not all cargo loaded
+- [x] Reporting which ULD is blocked by which other ULD
+- [x] Declaring the load final after confirming the soft warnings, and sending the CPM
 
-The password is `password` for all of them.
+### General
 
-| User | Role | May change |
-|---|---|---|
-| `flightplanner` | `flight_planner` | delays, actual departure and arrival |
-| `loadplanner` | `load_planner` | ULD positions, load check, final load |
-| `admin` | `admin` | policy settings, simulator |
+- [x] Messages are sent after an outage, each of them once
+- [x] Invalid messages go to a dead letter queue and are logged
+- [x] Policy settings stored in the database and changed through the API by the admin
+- [x] Simulator for schedules and bookings, only in the `dev` profile
+- [x] Login with Keycloak and a role check on every endpoint
+- [x] Logging of refused messages, duplicates and connection problems
+- [x] Tests for the time and delay rules, SSM processing, IATA dates and the load checks
 
-Every role may read everything.
+---
 
-## Tests
+## ❌ Unfinished / Planned Features
 
-The infrastructure must be running:
-
-```bash
-./mvnw test
-```
-
-## HTTP requests
-
-The requests are in `src/test/http` (IntelliJ HTTP client, environment `dev`). Put the client secret in `http-client.private.env.json`, see the Keycloak guide.
-
-| File | What it is for |
-|---|---|
-| `simulator.http` | send schedules (SSM) and bookings (ULD) |
-| `flights.http` | flights, delays, actual times, flight policy |
-| `load.http` | deck, checks, final load, load policy |
-| `outage-demo.http` | a delay registered while RabbitMQ is down is sent once it is back |
-| `dlq-demo.http` | a message that cannot be processed ends up in the dead letter queue |
-
-The policy settings have no screen: `GET` and `PUT` on `/api/policy/flights` and `/api/policy/loads`.
-
-## Resetting the database
-
-Stop the infrastructure, delete the folder `infrastructure/postgresql` and start it again. Keycloak keeps its own data, so the realm stays.
-
-## Modules
-
-| Package | Responsibility |
-|---|---|
-| `flights` | flights, delays, actual times, retention |
-| `loading` | bookings, deck positions, load checks, final load |
-| `simulator` | turns JSON requests into feed messages (`dev` only) |
-| `common` | shared value objects and message records |
-| `config` | configuration shared by the modules |
-
-## Messages
-
-| Message | Format | Direction |
-|---|---|---|
-| SSM | JSON | schedule feed to `flights` |
-| ULD | JSON | cargo feed to `loading` |
-| FLM | JSON | `flights` to `loading` and the partners |
-| MVT (ED, EA, AD, AA) | IATA telegram | `flights` to the partners |
-| CPM | JSON | `loading` to `flights` and the partners |
-
-Messages are stored in the outbox in the same transaction as the change, and sent again when RabbitMQ was unavailable. A message that cannot be processed goes to a `.dlq` queue.
+- [ ] Publisher confirms, so a message RabbitMQ drops after accepting it is sent again
+- [ ] Autoload: proposing positions for the whole load
+- [ ] Other aircraft types and floor plans
+- [ ] More load checks: longitudinal balance, dangerous goods and floor limits
+- [ ] Receiving telegrams from partners
+- [ ] Geographic consistency between flights, aircraft and ULDs
