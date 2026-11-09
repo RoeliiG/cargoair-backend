@@ -66,6 +66,13 @@
         MYSQL_PASSWORD: 'password'
       ports:
         - '3307:3306'
+      # tcp on 127.0.0.1, the temporary server during the first start only listens on the socket
+      healthcheck:
+        test: ['CMD', 'mysqladmin', 'ping', '-h', '127.0.0.1', '-u', 'root', '-proot']
+        interval: 5s
+        timeout: 5s
+        retries: 30
+        start_period: 30s
       networks:
         - kc
 
@@ -83,7 +90,8 @@
       ports:
         - "8180:8080"
       depends_on:
-        - idp_mysql
+        idp_mysql:
+          condition: service_healthy
       networks:
         - kc
   networks:
